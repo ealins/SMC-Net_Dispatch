@@ -27,9 +27,15 @@ Small shops in Stuttgart receive many small, irregular deliveries from many supp
 - **Routing:** uses the HERE Routing API for road routes and falls back to OSRM, then to a distance estimate, if HERE is unavailable. E-bike routes avoid controlled-access highways.
 - **Operations overview and resource plan:** checks route time against the 7.5 h daily limit per resource, using modeled speeds of 15 km/h (e-bike) and 28 km/h (e-van) when needed.
 - **Carbon report (GLEC / ISO 14083):** a calculator for well-to-wheel emissions of the electric fleet versus a diesel-van baseline. It covers vehicle energy, energy emission factors, hub operation, data quality and assurance notes, and factor traceability.
+- **Multi-trip planning:** every load stays within vehicle capacity. Vehicles return to the hub to reload, and the extra km and minutes count. A local search (relocate and 2-opt) improves the routes, for even workload, least time or lowest driving energy. The diesel comparison uses the same optimiser.
+- **Configurable fleet:** 0 to 6 e-bikes and 0 to 3 e-vans, with editable service and reload times, and a warning when a day exceeds one charge.
+- **Real stops:** search an address (OpenStreetMap Nominatim) or import a CSV with `name, lat, lng, parcels` or `name, address, parcels` (up to 300 stops, 30 address lookups per file).
+- **Driver sheet and share link:** download trips with arrival times as CSV, or copy a link that restores the stops and planner settings.
+- **Accounting boundary:** choose full scope with the German grid 2025 (default), the business plan's Annex 8 inputs, or the earlier narrow default. Hub electricity now defaults to 28 kWh per day (7,000 kWh per year over 250 days, from the plan) instead of 4.
+- **Break-even volume:** shows the number of deliveries per day at which the hub beats diesel on CO₂e.
 - **Demo day:** one click loads 36 synthetic Stuttgart deliveries and plans them. It works without a HERE key (OSRM routing).
 - **Stakeholders tab:** the same planned day viewed by SMEs, the hub operator, the city, residents, energy and charging, and suppliers/carriers. Each view lists what to validate with real data.
-- **Scenarios tab:** compare 10 / 20 / 30% SME adoption side by side (time feasibility, utilisation, CO₂e vs diesel), estimate the time-limited daily capacity, and run a ±20% sensitivity on the main inputs. An assumptions table marks each value as plan, input, assumption, estimator or synthetic.
+- **Scenarios tab:** compare 10 / 20 / 30% SME adoption side by side (time feasibility, utilisation, CO₂e vs diesel), estimate the time-limited daily capacity with reloads, and run a ±20% sensitivity on the main inputs. An assumptions table marks each value as plan, input, assumption, estimator or synthetic.
 - **Grid scenarios:** the electricity factor defaults to the German grid mix 2025 (UBA Climate Change 16/2026: 406 g CO₂e/kWh incl. upstream, provisional), with 2024, an illustrative future grid, certified green power and custom options. The Results tab shows the reduction under each grid. Future and green values are assumptions, not forecasts.
 - **Export:** GLEC results and the scenario study can be exported as CSV or JSON.
 

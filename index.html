@@ -19,7 +19,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;font-family:"Plus Jakarta Sans",Inter,system-ui,Arial,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#d8efe5 0,transparent 60%),radial-gradient(900px 500px at 100% 110%,#dbe7f7 0,transparent 55%),var(--mist);color:var(--ink);overflow:hidden;font-size:12px;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-.app{width:100vw;height:100vh;padding:12px;display:grid;grid-template-columns:400px minmax(420px,1fr) 400px;grid-template-rows:minmax(0,1fr) 176px;grid-template-areas:"left map right" "bottom bottom bottom";gap:12px}
+.app{width:100vw;height:100vh;padding:12px;display:grid;grid-template-columns:400px minmax(420px,1fr) 400px;grid-template-rows:minmax(0,1fr) 196px;grid-template-areas:"left map right" "bottom bottom bottom";gap:12px}
 .panel,.rightpanel,.bottom,.mapwrap{border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid #ffffffb3}
 .panel{background:var(--surface);min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .left{grid-area:left}
@@ -175,7 +175,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .app>.left{animation-delay:.05s}.app>.mapwrap{animation-delay:.15s}.app>.rightpanel{animation-delay:.25s}.app>.bottom{animation-delay:.35s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:1300px){.app{grid-template-columns:360px minmax(380px,1fr) 360px}.bottom{grid-template-columns:360px minmax(0,1fr)}.glec-grid3{grid-template-columns:1fr 1fr}}
-@media(max-width:1100px){html,body{overflow:auto;height:auto}.app{height:auto;min-height:100vh;grid-template-columns:1fr;grid-template-rows:auto 55vh auto auto;grid-template-areas:"left" "map" "right" "bottom"}.panel,.rightpanel{height:auto;max-height:none}.scroll{max-height:45vh}.bottom{grid-template-columns:1fr;height:auto}.bottomControls{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1100px){html,body{overflow:auto;height:auto}.app{height:auto;min-height:100vh;grid-template-columns:1fr;grid-template-rows:55vh auto auto auto;grid-template-areas:"map" "bottom" "left" "right"}.panel,.rightpanel{height:auto;max-height:none}.scroll{max-height:45vh}.bottom{grid-template-columns:1fr;height:auto}.bottomControls{grid-template-columns:repeat(2,1fr)}}
 
 /* declutter pass */
 .panel,.rightpanel,.bottom,.mapwrap{box-shadow:0 1px 2px #0f1f1a14;border:1px solid var(--line)}
@@ -193,6 +193,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .glec-fold[open]>summary::after{content:"–"}
 .glec-fold>:not(summary){margin:0 11px 11px}
 .glec-source-note{background:transparent;padding:6px 0 0 8px}
+.stopsbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-bottom:8px}.stopsbar h2{margin:0 4px 0 0}.stopsbar form{display:flex;gap:6px;flex:0 1 270px}.stopsbar input{min-width:0;padding:6px 9px}.stopsbar .btn{padding:6px 10px;white-space:nowrap}
+.stopname{display:block;max-width:122px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.triprow td{background:#eef3f0;font-weight:700}
 </style>
 </head>
 <body>
@@ -217,7 +220,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     <div id="area-warning" class="warnbox" style="display:none">Outside Stuttgart target area.</div>
     <div id="map-error" class="map-error"><div><h2>Map could not load</h2></div></div>
     <div class="floating"><span id="api-status">HERE API not tested yet.</span></div>
-    <div class="legend"><div><span class="dot" style="background:#111827"></span>Hub</div><div><span class="dot" style="background:#10b981"></span>Stop</div><div><span class="dot" style="background:#2563eb"></span>E-Bike 1</div><div><span class="dot" style="background:#16a34a"></span>E-Bike 2</div><div><span class="dot" style="background:#7c3aed"></span>E-Bike 3</div><div><span class="dot" style="background:#ea580c"></span>E-Van</div></div>
+    <div class="legend" id="legend"></div>
   </div>
 
   <aside class="rightpanel">
@@ -240,6 +243,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       </section>
 
       <section id="glec-pane-inputs" class="glec-pane">
+        <div class="glec-card"><label class="glec-field">Accounting boundary<select id="glec-boundary-preset" onchange="applyBoundary()"><option value="city">Full scope, German grid 2025</option><option value="plan">Business plan (Annex 8)</option><option value="narrow">Earlier dashboard default (narrow)</option></select></label><div class="glec-mini" id="boundary-note" style="margin-top:6px"></div></div>
+        <details class="glec-section">
+          <summary>Fleet and planning rules</summary>
+          <div class="glec-section-body"><div class="glec-grid2">
+            <label class="glec-field">E-bikes (0 to 6)<input id="fleet-bikes" type="number" min="0" max="6" value="3" onchange="fleetChanged()"></label>
+            <label class="glec-field">E-vans (0 to 3)<input id="fleet-vans" type="number" min="0" max="3" value="1" onchange="fleetChanged()"></label>
+            <label class="glec-field">Service time (min/stop)<input id="rule-service" type="number" min="0" step="0.5" value="7.5" onchange="fleetChanged()"></label>
+            <label class="glec-field">Reload at hub (min)<input id="rule-reload" type="number" min="0" step="1" value="10" onchange="fleetChanged()"></label>
+            <label class="glec-field">Plan for<select id="rule-objective" onchange="fleetChanged()"><option value="balanced">Even workload</option><option value="time">Least total time</option><option value="co2">Lowest driving energy</option></select></label>
+          </div></div>
+        </details>
         <details class="glec-section">
           <summary>1. Freight activity and comparison boundary</summary>
           <div class="glec-section-body">
@@ -247,7 +261,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
               <label class="glec-field">Average parcel mass (kg)<input id="glec-parcel-kg" type="number" min="0.01" step="0.1" value="5"></label>
               <label class="glec-field">Diesel baseline capacity (parcels)<input id="glec-baseline-cap" type="number" min="1" step="1" value="45"></label>
               <label class="glec-field">Transport activity distance<select id="glec-distance-type"><option value="actual">Actual routed distance</option><option value="sfd">Shortest feasible distance</option></select></label>
-              <label class="glec-field">Baseline hub boundary<select id="glec-baseline-hub"><option value="same">Same hub operations</option><option value="none">No baseline hub</option></select></label>
+              <label class="glec-field">Baseline hub boundary<select id="glec-baseline-hub"><option value="none">No baseline hub</option><option value="same">Same hub operations</option></select></label>
             </div>
             <label class="glec-check"><input id="glec-include-empty" type="checkbox" checked disabled><span>Include return-to-hub and empty kilometres. This is built into every generated route.</span></label>
             <label class="glec-check"><input id="glec-include-hub" type="checkbox" checked><span>Include consolidation-hub energy and fugitive emissions in the transport-chain result.</span></label>
@@ -274,7 +288,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
             <div class="glec-grid2">
               <label class="glec-field">Diesel TTW (kg CO₂e/L)<input id="glec-diesel-ttw" type="number" min="0" step="0.001" value="2.680"></label>
               <label class="glec-field">Diesel WTT (kg CO₂e/L)<input id="glec-diesel-wtt" type="number" min="0" step="0.001" value="0.800"></label>
-              <label class="glec-field">Grid scenario<select id="glec-grid-scn" onchange="applyGridScenario()"><option value="de2025">Germany grid 2025 (UBA)</option><option value="de2024">Germany grid 2024 (UBA)</option><option value="future">Future grid (illustrative)</option><option value="green">Certified green power (needs evidence)</option><option value="custom">Custom</option></select></label>
+              <label class="glec-field">Grid scenario<select id="glec-grid-scn" onchange="applyGridScenario()"><option value="de2025">Germany grid 2025 (UBA)</option><option value="de2024">Germany grid 2024 (UBA)</option><option value="plan">Business plan (0.44)</option><option value="future">Future grid (illustrative)</option><option value="green">Certified green power (needs evidence)</option><option value="custom">Custom</option></select></label>
               <label class="glec-field">Electricity WTW (kg CO₂e/kWh)<input id="glec-electricity-ef" type="number" min="0" step="0.001" value="0.406" oninput="markGridCustom()"></label>
               <label class="glec-field">Electricity accounting<select id="glec-electricity-method"><option value="location">Location-based</option><option value="market">Market-based, evidenced</option></select></label>
             </div>
@@ -287,7 +301,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
           <summary>4. Hub operation activity</summary>
           <div class="glec-section-body">
             <div class="glec-grid2">
-              <label class="glec-field">Hub electricity (kWh/service day)<input id="glec-hub-kwh" type="number" min="0" step="0.1" value="4"></label>
+              <label class="glec-field">Hub electricity (kWh/service day)<input id="glec-hub-kwh" type="number" min="0" step="0.1" value="28"></label>
               <label class="glec-field">Hub diesel (L/service day)<input id="glec-hub-diesel-l" type="number" min="0" step="0.1" value="0"></label>
               <label class="glec-field">Hub refrigerant loss (kg)<input id="glec-hub-ref-kg" type="number" min="0" step="0.001" value="0"></label>
               <label class="glec-field">Other direct hub CO₂e (kg)<input id="glec-hub-direct" type="number" min="0" step="0.01" value="0"></label>
@@ -396,7 +410,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         </div>
       </div>
     </div>
-    <div class="bottomSection"><h2>Delivery stops</h2><div id="stop-list"><p class="muted">Click map to add stops.</p></div></div>
+    <div class="bottomSection"><div class="stopsbar"><h2>Delivery stops</h2>
+      <form onsubmit="addAddress(event)"><input id="addr" type="search" aria-label="Address in Stuttgart" placeholder="Add an address in Stuttgart"><button class="btn ghost">Add</button></form>
+      <button class="btn ghost" onclick="document.getElementById('csv-file').click()" title="Columns: name, lat, lng, parcels. Or name, address, parcels.">Import CSV</button><input id="csv-file" type="file" accept=".csv,text/csv,text/plain" hidden onchange="importFile(this)">
+      <button class="btn ghost" onclick="exportRouteSheet()">Driver sheet</button><button class="btn ghost" onclick="copyShareLink()">Copy link</button>
+      <span id="tool-msg" class="muted" role="status"></span></div><div id="stop-list"><p class="muted">Click map to add stops.</p></div></div>
   </section>
 </div>
 <script>
@@ -410,7 +428,6 @@ const RESOURCE_COLORS={
   3:'#7c3aed',  // Motor E-Bike 3 purple
   4:'#ea580c'   // E-Van 1 orange
 };
-const RESOURCE_LABELS={1:'Motor E-Bike 1',2:'Motor E-Bike 2',3:'Motor E-Bike 3',4:'E-Van 1'};
 // HERE API key is NOT stored in this file. It is asked once and kept in this browser only.
 let hereDeclined=false;
 function getHereKey(){
@@ -425,7 +442,7 @@ function getHereKey(){
   return k;
 }
 const DAILY_LIMIT_HOURS=7.5;
-const SERVICE_MIN_PER_STOP=7.5;
+let SERVICE_MIN_PER_STOP=7.5;
 const MOTOR_EBIKE_SPEED_KMH=15;
 const EVAN_EST_SPEED_KMH=28;
 let lastPlanGenerated=false;
@@ -468,18 +485,18 @@ function flashAreaWarning(){const w=document.getElementById('area-warning');w.st
 function havKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;const x=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
 function estRoadKm(a,b){return havKm(a,b)*1.45}
 function bearingName(a,b){const dy=b.lat-a.lat,dx=b.lng-a.lng;if(Math.abs(dy)>Math.abs(dx)*1.5)return dy>0?'N':'S';if(Math.abs(dx)>Math.abs(dy)*1.5)return dx>0?'E':'W';return (dy>0?'N':'S')+(dx>0?'E':'W')}
-function popupHtml(p){return `<div><div class="popup-title">${p.name}</div><div class="muted">Delivery location</div><div class="popup-grid"><div><span class="muted">Coordinates</span><br><b>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b></div><div><span class="muted">Direction</span><br><b>${bearingName(HUB,p)}</b></div><div><span class="muted">Road estimate</span><br><b>${estRoadKm(HUB,p).toFixed(1)} km</b></div><div><span class="muted">Parcels</span><br><b>${p.parcels}</b></div></div></div>`}
-map.on('click',e=>{if(!isInsideTarget(e.lngLat.lng,e.lngLat.lat)){flashAreaWarning();return}const n=stops.length+1;const p={id:'stop-'+Date.now(),name:'Delivery Stop '+n,lat:e.lngLat.lat,lng:e.lngLat.lng,parcels:1};stops.push(p);addStopMarker(p);renderStops();updateSummary();});
+function popupHtml(p){return `<div><div class="popup-title">${esc(p.name)}</div><div class="muted">Delivery location</div><div class="popup-grid"><div><span class="muted">Coordinates</span><br><b>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b></div><div><span class="muted">Direction</span><br><b>${bearingName(HUB,p)}</b></div><div><span class="muted">Road estimate</span><br><b>${estRoadKm(HUB,p).toFixed(1)} km</b></div><div><span class="muted">Parcels</span><br><b>${p.parcels}</b></div></div></div>`}
+map.on('click',e=>{if(!isInsideTarget(e.lngLat.lng,e.lngLat.lat)){flashAreaWarning();return}const n=stops.length+1;if(n>MAX_STOPS){toolMsg(`Limit of ${MAX_STOPS} stops reached.`,true);return}const p={id:'stop-'+Date.now(),name:'Delivery stop '+n,lat:e.lngLat.lat,lng:e.lngLat.lng,parcels:1};stops.push(p);addStopMarker(p);renderStops();updateSummary();});
 function addStopMarker(p,quiet){const el=document.createElement('div');el.className='marker';const marker=new maplibregl.Marker({element:el,draggable:true}).setLngLat([p.lng,p.lat]).setPopup(new maplibregl.Popup().setHTML(popupHtml(p))).addTo(map);marker.on('dragend',()=>{const ll=marker.getLngLat();if(!isInsideTarget(ll.lng,ll.lat)){marker.setLngLat([p.lng,p.lat]);flashAreaWarning();return}p.lng=ll.lng;p.lat=ll.lat;marker.setPopup(new maplibregl.Popup().setHTML(popupHtml(p)));renderStops();clearRoutes()});markers[p.id]=marker;if(!quiet)marker.togglePopup()}
-function renderStops(){const box=document.getElementById('stop-list');if(!stops.length){box.innerHTML='<p class="muted">No delivery stops yet. Click the map to add stops.</p>';return}box.innerHTML=stops.map((p,i)=>{const assigned=p.assignedResource?`<span style="color:${p.assignedColor};font-weight:800">${p.assignedResource}</span>`:'<span class="muted">Not planned</span>';return `<div class="stop"><button class="del" onclick="removeStop('${p.id}')">×</button><b>${i+1}. Stop</b><div class="smallgrid"><span>Parcels</span><span>${assigned}</span></div><label class="label" style="margin-top:6px">Parcels<input type="number" min="1" value="${p.parcels}" onchange="updateParcels('${p.id}',this.value)"></label></div>`}).join('')}
+function renderStops(){const box=document.getElementById('stop-list');if(!stops.length){box.innerHTML='<p class="muted">No delivery stops yet. Click the map to add stops.</p>';return}box.innerHTML=stops.map((p,i)=>{const assigned=p.assignedResource?`<span style="color:${p.assignedColor};font-weight:800">${p.assignedResource}</span>`:'<span class="muted">Not planned</span>';return `<div class="stop"><button class="del" onclick="removeStop('${p.id}')">×</button><b class="stopname" title="${esc(p.name)}">${i+1}. ${esc(p.name)}</b><div class="smallgrid"><span>Parcels</span><span>${assigned}</span></div><label class="label" style="margin-top:6px">Parcels<input type="number" min="1" value="${p.parcels}" onchange="updateParcels('${p.id}',this.value)"></label></div>`}).join('')}
 function focusStop(id){const p=stops.find(x=>x.id===id);if(!p)return;map.flyTo({center:[p.lng,p.lat],zoom:15});markers[id].togglePopup()}
 function updateParcels(id,v){const p=stops.find(x=>x.id===id);if(p){p.parcels=Math.max(1,Number(v)||1);markers[id].setPopup(new maplibregl.Popup().setHTML(popupHtml(p)));updateSummary();clearRoutes()}}
 function removeStop(id){if(markers[id]){markers[id].remove();delete markers[id]}stops=stops.filter(x=>x.id!==id);renderStops();updateSummary();clearRoutes()}
 function clearStops(){lastPlanGenerated=false;Object.values(markers).forEach(m=>m.remove());stops=[];markers={};clearRoutes();renderStops();updateSummary();document.getElementById('timeline').innerHTML='<p class="muted">Add delivery stops, then generate clustered routes. Each resource deadline is 7.5 hours.</p>'}
-function clearRoutes(){routeIds.forEach(id=>{if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)});routeIds=[];resetStopMarkerColors();document.getElementById('sum-km').textContent='—';document.getElementById('sum-time').textContent='—';document.getElementById('sum-co2').textContent='—';updateGlecPanelEmpty()}
+function clearRoutes(){routeIds.forEach(id=>{if(map.getLayer(id))map.removeLayer(id)});routeIds.forEach(id=>{if(map.getSource(id))map.removeSource(id)});routeIds=[];resetStopMarkerColors();document.getElementById('sum-km').textContent='—';document.getElementById('sum-time').textContent='—';document.getElementById('sum-co2').textContent='—';updateGlecPanelEmpty()}
 function updateSummary(){document.getElementById('sum-stops').textContent=stops.length;document.getElementById('sum-parcels').textContent=stops.reduce((s,p)=>s+p.parcels,0)}
 function resetStopMarkerColors(){stops.forEach(p=>{if(markers[p.id]){const el=markers[p.id].getElement();el.style.background='#10b981';el.classList.remove('assigned');el.title='Unassigned delivery stop';}})}
-function colorStopMarkers(routes){resetStopMarkerColors();routes.forEach(r=>{const color=RESOURCE_COLORS[r.id]||'#2563eb';r.stops.forEach(p=>{p.assignedResource=r.name.replace('Motor ', '').replace(' 1',' 1');p.assignedColor=color;if(markers[p.id]){const el=markers[p.id].getElement();el.style.background=color;el.classList.add('assigned');el.title=r.name;}})});renderStops()}
+function colorStopMarkers(routes){resetStopMarkerColors();routes.forEach(r=>{const color=RESOURCE_COLORS[r.id]||'#2563eb';r.stops.forEach(v=>{const p=stops.find(x=>x.id===v.id);if(!p)return;p.assignedResource=r.name.replace('Motor ','');p.assignedColor=color;if(markers[p.id]){const el=markers[p.id].getElement();el.style.background=color;el.classList.add('assigned');el.title=r.name;}})});renderStops()}
 function clusterPolygonGeo(stops){
   if(!stops||!stops.length)return null;
   const pts=stops.map(p=>[p.lng,p.lat]);
@@ -493,12 +510,105 @@ function clusterPolygonGeo(stops){
   hull.push(hull[0]);return {type:'Polygon',coordinates:[hull]};
 }
 function addClusterArea(r){const geo=clusterPolygonGeo(r.stops);if(!geo)return;const fillId='cluster-fill-'+r.id+'-'+Date.now();const lineId='cluster-line-'+r.id+'-'+Date.now();routeIds.push(fillId,lineId);const color=RESOURCE_COLORS[r.id]||'#2563eb';map.addSource(fillId,{type:'geojson',data:{type:'Feature',geometry:geo,properties:{name:r.name}}});map.addLayer({id:fillId,type:'fill',source:fillId,paint:{'fill-color':color,'fill-opacity':0.13}});map.addLayer({id:lineId,type:'line',source:fillId,paint:{'line-color':color,'line-width':2,'line-dasharray':[2,2],'line-opacity':0.9}});}
-const FLEET=[
-  {id:1,name:'Motor E-Bike 1',vehicle:'motor-e-bike',kind:'bike'},
-  {id:2,name:'Motor E-Bike 2',vehicle:'motor-e-bike',kind:'bike'},
-  {id:3,name:'Motor E-Bike 3',vehicle:'motor-e-bike',kind:'bike'},
-  {id:4,name:'E-Van 1',vehicle:'e-van',kind:'van'}
-];
+/* =====================================================================
+   Planning engine: configurable fleet, capacity-aware multi-trip routes,
+   local search (relocate + 2-opt). Distances here are estimates used to
+   choose the plan; the chosen plan is then routed on real roads.
+   ===================================================================== */
+const BIKE_COLORS=['#2563eb','#16a34a','#7c3aed','#0891b2','#be185d','#4d7c0f'],VAN_COLORS=['#ea580c','#b91c1c','#a16207'];
+const RANGE_KM={bike:70,van:416}; // vehicle data in the business plan, one charge
+let FLEET=[],RELOAD_MIN=10,PLAN_OBJECTIVE='balanced';
+function readRules(){
+  const int=(id,d,lo,hi)=>Math.min(hi,Math.max(lo,Math.round(nval(id,d))));
+  let nb=int('fleet-bikes',3,0,6),nv=int('fleet-vans',1,0,3);if(nb+nv===0)nb=1;
+  SERVICE_MIN_PER_STOP=Math.max(0,nval('rule-service',7.5));RELOAD_MIN=Math.max(0,nval('rule-reload',10));PLAN_OBJECTIVE=sval('rule-objective','balanced');
+  FLEET=[];
+  for(let i=0;i<nb;i++)FLEET.push({id:FLEET.length+1,name:'Motor E-Bike '+(i+1),vehicle:'motor-e-bike',kind:'bike',color:BIKE_COLORS[i]});
+  for(let i=0;i<nv;i++)FLEET.push({id:FLEET.length+1,name:'E-Van '+(i+1),vehicle:'e-van',kind:'van',color:VAN_COLORS[i]});
+  FLEET.forEach(f=>{RESOURCE_COLORS[f.id]=f.color});
+}
+function renderLegend(){const el=document.getElementById('legend');if(!el)return;el.innerHTML=[['Hub','#111827'],['Stop','#10b981'],...FLEET.map(f=>[f.name.replace('Motor ',''),f.color])].map(([n,c])=>`<div><span class="dot" style="background:${c}"></span>${n}</div>`).join('')}
+function fleetChanged(){readRules();renderLegend();clearRoutes();document.getElementById('timeline').innerHTML='<p class="muted">Fleet or rules changed. Generate routes again.</p>';refreshBottomKpi()}
+function splitStops(list,maxLoad){ // a stop larger than one full load becomes several visits
+  const out=[];list.forEach(s=>{let left=Math.max(1,Number(s.parcels)||1),part=0;const n=Math.ceil(left/maxLoad);
+    while(left>0){const q=Math.min(left,maxLoad);part++;out.push(n>1?{...s,parcels:q,name:`${s.name} (${part}/${n})`}:{...s,parcels:q});left-=q}});
+  return out;
+}
+/* vehicles:[{cap,kmh,kwhKm}], seed: vehicle index per stop. Returns trips per vehicle as arrays of stops. */
+function optimiseTrips(items,vehicles,seed,o){
+  const n=items.length,pts=[HUB,...items],D=pts.map(a=>pts.map(b=>estRoadKm(a,b))),q=[0,...items.map(s=>s.parcels)];
+  const trips=[];
+  vehicles.forEach((veh,v)=>{
+    const left=[];for(let i=0;i<n;i++)if(seed[i]===v)left.push(i+1);
+    while(left.length){
+      let cur=0,load=0;const seq=[];
+      for(;;){let best=-1;for(let k=0;k<left.length;k++)if(load+q[left[k]]<=veh.cap&&(best<0||D[cur][left[k]]<D[cur][left[best]]))best=k;
+        if(best<0)break;cur=left[best];load+=q[cur];seq.push(cur);left.splice(best,1)}
+      if(!seq.length){seq.push(left.shift());load=q[seq[0]]}
+      trips.push({v,seq,load});
+    }
+  });
+  const len=s=>{let k=0,p=0;for(const x of s){k+=D[p][x];p=x}return k+D[p][0]};
+  const km=vehicles.map(()=>0),vis=vehicles.map(()=>0),cnt=vehicles.map(()=>0);
+  trips.forEach(t=>{km[t.v]+=len(t.seq);vis[t.v]+=t.seq.length;cnt[t.v]++});
+  const cost=(v,k,s,c)=>{const veh=vehicles[v],h=k/veh.kmh+s*o.serviceMin/60+Math.max(0,c-1)*o.reloadMin/60;
+    const main=o.objective==='km'?k:o.objective==='co2'?k*veh.kwhKm*10+h*.05:o.objective==='time'?h:h*h;
+    return main+1000*Math.max(0,h-o.limitH)};
+  const twoOpt=t=>{const s=t.seq;let again=true;while(again){again=false;
+    for(let i=0;i<s.length-1;i++)for(let j=i+1;j<s.length;j++){const a=i?s[i-1]:0,b=j<s.length-1?s[j+1]:0,d=D[a][s[j]]+D[s[i]][b]-D[a][s[i]]-D[s[j]][b];
+      if(d<-1e-9){let x=i,y=j;while(x<y){const m=s[x];s[x++]=s[y];s[y--]=m}km[t.v]+=d;again=true}}}};
+  trips.forEach(twoOpt);
+  for(let pass=0;pass<40;pass++){
+    let improved=false;
+    for(let id=1;id<=n;id++){
+      const A=trips.find(t=>t.seq.includes(id)),ai=A.seq.indexOf(id),ap=ai?A.seq[ai-1]:0,an=ai<A.seq.length-1?A.seq[ai+1]:0;
+      const rem=D[ap][an]-D[ap][id]-D[id][an],lone=A.seq.length===1;
+      const cA=cost(A.v,km[A.v],vis[A.v],cnt[A.v]),cA2=cost(A.v,km[A.v]+rem,vis[A.v]-1,cnt[A.v]-(lone?1:0));
+      let best=-1e-7,move=null;
+      const consider=(v,T,pos,add)=>{let d;
+        if(v===A.v)d=cost(v,km[v]+rem+add,vis[v],cnt[v]-(lone?1:0)+(T?0:1))-cA;
+        else d=cA2-cA+cost(v,km[v]+add,vis[v]+1,cnt[v]+(T?0:1))-cost(v,km[v],vis[v],cnt[v]);
+        if(d<best){best=d;move={v,T,pos,add}}};
+      for(const T of trips){if(T===A||T.load+q[id]>vehicles[T.v].cap)continue;
+        for(let p=0;p<=T.seq.length;p++){const x=p?T.seq[p-1]:0,y=p<T.seq.length?T.seq[p]:0;consider(T.v,T,p,D[x][id]+D[id][y]-D[x][y])}}
+      vehicles.forEach((veh,v)=>{if(q[id]<=veh.cap&&!(lone&&v===A.v))consider(v,null,0,2*D[0][id])});
+      if(!move)continue;
+      improved=true;A.seq.splice(ai,1);A.load-=q[id];km[A.v]+=rem;vis[A.v]--;
+      if(lone){trips.splice(trips.indexOf(A),1);cnt[A.v]--}
+      let T=move.T;if(T)T.seq.splice(move.pos,0,id);else{T={v:move.v,seq:[id],load:0};trips.push(T);cnt[move.v]++}
+      T.load+=q[id];km[move.v]+=move.add;vis[move.v]++;
+      if(!lone)twoOpt(A);twoOpt(T);
+    }
+    if(!improved)break;
+  }
+  return vehicles.map((_,v)=>trips.filter(t=>t.v===v).map(t=>t.seq.map(i=>items[i-1])));
+}
+function allocateStops(){
+  readRules();
+  const caps={bike:Math.max(1,Math.round(nval('bike-capacity',12))),van:Math.max(1,Math.round(nval('van-capacity',45)))},gi=getGlecInputs();
+  const routes=FLEET.map(r=>({...r,stops:[],trips:[],parcels:0,capacity:caps[r.kind]}));
+  if(!stops.length)return routes;
+  const items=splitStops(stops,Math.max(...routes.map(r=>r.capacity)));
+  // seed: geographic clusters, largest first to the largest vehicle
+  const order=routes.map((r,i)=>i).sort((a,b)=>routes[b].capacity-routes[a].capacity||a-b),owner={};
+  clusterStops(routes.length).sort((a,b)=>b.parcels-a.parcels).forEach((c,k)=>c.stops.forEach(s=>{owner[s.id]=order[k]}));
+  const seed=items.map(s=>s.parcels>routes[owner[s.id]].capacity?order[0]:owner[s.id]);
+  const vehicles=routes.map(r=>({cap:r.capacity,kmh:r.kind==='van'?EVAN_EST_SPEED_KMH:MOTOR_EBIKE_SPEED_KMH,kwhKm:r.kind==='van'?gi.evanKwhKm:gi.ebikeKwhKm}));
+  optimiseTrips(items,vehicles,seed,{objective:PLAN_OBJECTIVE,serviceMin:SERVICE_MIN_PER_STOP,reloadMin:RELOAD_MIN,limitH:DAILY_LIMIT_HOURS})
+    .forEach((trips,v)=>{const r=routes[v];r.trips=trips;r.stops=trips.flat();r.parcels=r.stops.reduce((s,p)=>s+p.parcels,0)});
+  return routes;
+}
+const tripPoints=trips=>[HUB,...trips.flatMap(t=>[...t,HUB])];
+function routeTkm(rec,parcelKg){const pts=tripPoints(rec.trips),legs=rec.legKm?.length===pts.length-1?rec.legKm:fallbackLegKm(pts);let i=0,sum=0;
+  rec.trips.forEach(t=>{sum+=transportActivityTkm(t,legs.slice(i,i+t.length+1),parcelKg);i+=t.length+1});return sum}
+/* Every visit with trip number and arrival time; one source for ETAs, driver sheets and stakeholder views. */
+function routeVisits(rec){
+  const [hh,mm]=selectedStartLabel().split(':').map(Number),pts=tripPoints(rec.trips),legs=rec.legKm?.length===pts.length-1?rec.legKm:fallbackLegKm(pts);
+  const minPerKm=rec.travelMins!=null&&rec.km>0?rec.travelMins/rec.km:60/(rec.kind==='van'?EVAN_EST_SPEED_KMH:MOTOR_EBIKE_SPEED_KMH);
+  let t=(hh||0)*60+(mm||0),i=0;const out=[];
+  rec.trips.forEach((trip,k)=>{if(k)t+=RELOAD_MIN;trip.forEach((s,n)=>{const leg=legs[i++];t+=leg*minPerKm;out.push({trip:k+1,seq:n+1,stop:s,eta:t,legKm:leg});t+=SERVICE_MIN_PER_STOP});t+=legs[i++]*minPerKm});
+  return {visits:out,end:t};
+}
 function nearestOrder(list){let cur=HUB,remaining=[...list],order=[];while(remaining.length){remaining.sort((a,b)=>estRoadKm(cur,a)-estRoadKm(cur,b));const n=remaining.shift();order.push(n);cur=n}return order}
 function centroidOf(list){const n=Math.max(1,list.length);return {lat:list.reduce((s,p)=>s+p.lat,0)/n,lng:list.reduce((s,p)=>s+p.lng,0)/n}}
 function clusterStops(k=4){
@@ -518,57 +628,6 @@ function clusterStops(k=4){
     centers=clusters.map((c,i)=>c.length?centroidOf(c):centers[i]);
   }
   return clusters.filter(c=>c.length).map(c=>({stops:nearestOrder(c),centroid:centroidOf(c),parcels:c.reduce((s,p)=>s+p.parcels,0)}));
-}
-function estimateRouteHours(list,vehicle){
-  if(!list.length)return 0;
-  const speed=vehicle==='motor-e-bike'?MOTOR_EBIKE_SPEED_KMH:EVAN_EST_SPEED_KMH;
-  const ordered=nearestOrder(list);
-  const pts=[HUB,...ordered,HUB];
-  let km=0;
-  for(let i=0;i<pts.length-1;i++)km+=estRoadKm(pts[i],pts[i+1]);
-  return km/speed + (ordered.length*SERVICE_MIN_PER_STOP/60);
-}
-function recomputeResource(r){
-  r.stops=nearestOrder(r.stops);
-  r.parcels=r.stops.reduce((s,p)=>s+p.parcels,0);
-  r.centroid=r.stops.length?centroidOf(r.stops):null;
-  r.estHours=estimateRouteHours(r.stops,r.vehicle);
-}
-function allocateStops(){
-  const bikeCap=Number(document.getElementById('bike-capacity').value)||12;
-  const vanCap=Number(document.getElementById('van-capacity').value)||45;
-  const clusterCount=Math.min(4,stops.length);
-  const clusters=clusterStops(clusterCount);
-  const routes=FLEET.map(r=>({...r,stops:[],parcels:0,capacity:r.kind==='van'?vanCap:bikeCap,centroid:null,estHours:0}));
-  if(!clusters.length)return routes;
-  clusters.forEach(c=>{c.estVanHours=estimateRouteHours(c.stops,'e-van');c.estBikeHours=estimateRouteHours(c.stops,'motor-e-bike')});
-  clusters.sort((a,b)=>b.parcels-a.parcels || b.estBikeHours-a.estBikeHours);
-
-  const van=routes.find(r=>r.kind==='van');
-  const bikes=routes.filter(r=>r.kind==='bike');
-
-  if(clusters[0]){van.stops=[...clusters[0].stops];recomputeResource(van)}
-  clusters.slice(1,4).forEach((cluster,i)=>{bikes[i].stops=[...cluster.stops];recomputeResource(bikes[i])});
-
-  clusters.slice(4).forEach(cluster=>{
-    const candidates=[van,...bikes].sort((a,b)=>{
-      const ah=estimateRouteHours([...a.stops,...cluster.stops],a.vehicle);
-      const bh=estimateRouteHours([...b.stops,...cluster.stops],b.vehicle);
-      const aCap=a.parcels+cluster.parcels<=a.capacity?0:100;
-      const bCap=b.parcels+cluster.parcels<=b.capacity?0:100;
-      const aTime=ah<=DAILY_LIMIT_HOURS?0:100;
-      const bTime=bh<=DAILY_LIMIT_HOURS?0:100;
-      const aPref=a.kind==='van'?-0.15:0;
-      const bPref=b.kind==='van'?-0.15:0;
-      return (aCap+aTime+ah+aPref)-(bCap+bTime+bh+bPref);
-    });
-    const target=candidates[0];
-    target.stops.push(...cluster.stops);
-    recomputeResource(target);
-  });
-
-  routes.forEach(recomputeResource);
-  return routes;
 }
 function decodeHerePolyline(encoded){
   const DECODING_TABLE=[62,-1,-1,52,53,54,55,56,57,58,59,60,61,-1,-1,-1,-1,-1,-1,-1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,-1,-1,-1,-1,63,-1,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51];
@@ -670,14 +729,16 @@ async function testHereApi(){
   }
 }
 async function getOsrmRoute(points,vehicle){
-  const profile='driving';
-  const coords=points.map(p=>`${p.lng},${p.lat}`).join(';');
-  const url=`https://router.project-osrm.org/route/v1/${profile}/${coords}?overview=full&geometries=geojson&steps=false`;
-  const r=await fetch(url);if(!r.ok)throw new Error('OSRM failed: HTTP '+r.status);
-  const j=await r.json();if(!j.routes||!j.routes.length)throw new Error('No OSRM route');
-  const route=j.routes[0],km=route.distance/1000,legKm=(route.legs||[]).map(l=>(l.distance||0)/1000);
-  if(vehicle==='motor-e-bike')return {geo:route.geometry,km,mins:(km/MOTOR_EBIKE_SPEED_KMH)*60,source:'OSRM road geometry + 15 km/h motor e-bike fallback',legKm};
-  return {geo:route.geometry,km,mins:route.duration/60,source:'OSRM road fallback',legKm};
+  let coords=[],km=0,secs=0,legKm=[];
+  for(let i=0;i<points.length-1;i+=80){ // long multi-trip days are requested in parts
+    const part=points.slice(i,i+81),url=`https://router.project-osrm.org/route/v1/driving/${part.map(p=>`${p.lng},${p.lat}`).join(';')}?overview=full&geometries=geojson&steps=false`;
+    const r=await fetch(url);if(!r.ok)throw new Error('OSRM failed: HTTP '+r.status);
+    const j=await r.json();if(!j.routes||!j.routes.length)throw new Error('No OSRM route');
+    const route=j.routes[0];km+=route.distance/1000;secs+=route.duration;coords.push(...route.geometry.coordinates);legKm.push(...(route.legs||[]).map(l=>(l.distance||0)/1000));
+  }
+  const geo={type:'LineString',coordinates:coords};
+  if(vehicle==='motor-e-bike')return {geo,km,mins:(km/MOTOR_EBIKE_SPEED_KMH)*60,source:'OSRM road geometry + 15 km/h motor e-bike fallback',legKm};
+  return {geo,km,mins:secs/60,source:'OSRM road fallback',legKm};
 }
 function fallbackLine(points){return {type:'LineString',coordinates:points.map(p=>[p.lng,p.lat])}}
 function hoursLabel(minutes){return (minutes/60).toFixed(2)+' h'}
@@ -708,6 +769,7 @@ function switchGlecTab(name,button){
 const GRID_SCN={
   de2025:{label:'Germany grid 2025',ef:0.406,src:'UBA Climate Change 16/2026: GHG factor of the German electricity mix incl. upstream chains, 406 g CO₂e/kWh (2025, provisional). Direct CO₂ only: 344 g/kWh.'},
   de2024:{label:'Germany grid 2024',ef:0.414,src:'UBA Climate Change 16/2026: 414 g CO₂e/kWh incl. upstream chains (2024, provisional).'},
+  plan:{label:'Business plan factor',ef:0.440,src:'Pitch deck: 0.44 kg CO₂e/kWh, cited there to GLEC Framework p.134. Older and higher than the UBA 2025 figure.'},
   future:{label:'Future grid (illustrative)',ef:0.200,src:'Assumption, not a forecast: roughly half of today\'s mix, to show sensitivity to grid decarbonisation.'},
   green:{label:'Certified green power',ef:0.040,src:'Assumption: life-cycle factor for renewable supply. Use only with evidence (guarantees of origin or a PPA); otherwise use location-based.'}
 };
@@ -722,11 +784,11 @@ function glecAtEf(r,ef){const i=r.inputs,gridKwh=r.current.evanGridKwh+r.current
 function getGlecInputs(){
   return {
     parcelKg:Math.max(0.001,nval('glec-parcel-kg',5)),baselineCap:Math.max(1,Math.round(nval('glec-baseline-cap',45))),
-    distanceType:sval('glec-distance-type','actual'),baselineHub:sval('glec-baseline-hub','same'),includeHub:checked('glec-include-hub',true),
+    distanceType:sval('glec-distance-type','actual'),baselineHub:sval('glec-baseline-hub','none'),includeHub:checked('glec-include-hub',true),
     dieselL100:Math.max(0,nval('glec-diesel-l100',10)),evanKwhKm:Math.max(0,nval('glec-evan-kwhkm',0.23)),ebikeKwhKm:Math.max(0,nval('glec-ebike-kwhkm',0.018)),chargeLossPct:Math.min(50,Math.max(0,nval('glec-charge-loss',10))),
     vehicleRefKg:Math.max(0,nval('glec-vehicle-ref-kg',0)),refGwp:Math.max(0,nval('glec-ref-gwp',1430)),
     dieselTtw:Math.max(0,nval('glec-diesel-ttw',2.68)),dieselWtt:Math.max(0,nval('glec-diesel-wtt',0.8)),electricityEf:Math.max(0,nval('glec-electricity-ef',0.406)),electricityMethod:sval('glec-electricity-method','location'),
-    hubKwh:Math.max(0,nval('glec-hub-kwh',4)),hubDieselL:Math.max(0,nval('glec-hub-diesel-l',0)),hubRefKg:Math.max(0,nval('glec-hub-ref-kg',0)),hubDirect:Math.max(0,nval('glec-hub-direct',0)),
+    hubKwh:Math.max(0,nval('glec-hub-kwh',28)),hubDieselL:Math.max(0,nval('glec-hub-diesel-l',0)),hubRefKg:Math.max(0,nval('glec-hub-ref-kg',0)),hubDirect:Math.max(0,nval('glec-hub-direct',0)),
     qDistance:sval('glec-q-distance','modeled'),qMass:sval('glec-q-mass','modeled'),qEnergy:sval('glec-q-energy','modeled'),qFactors:sval('glec-q-factors','official'),
     sourceDiesel:sval('glec-source-diesel'),sourceElectricity:sval('glec-source-electricity'),sourceEnergy:sval('glec-source-energy'),sourceMass:sval('glec-source-mass'),assurance:sval('glec-assurance','none'),deviations:sval('glec-deviations'),
     entity:sval('glec-entity','SMC-Net Stuttgart'),periodStart:sval('glec-period-start'),periodEnd:sval('glec-period-end'),serviceId:sval('glec-service-id'),boundary:sval('glec-boundary')
@@ -747,21 +809,10 @@ async function routeWithFallback(points,vehicle){
   }
 }
 
+// The diesel van gets the same route optimiser, so the comparison is not tilted by better routing on one side.
 function buildBaselineTrips(inputStops,capacity){
-  const ordered=nearestOrder(inputStops).map(s=>({...s}));
-  const trips=[];let trip=[],load=0;
-  for(const s of ordered){
-    let remaining=Math.max(0,Number(s.parcels)||0);
-    while(remaining>0){
-      if(load>=capacity){trips.push(trip);trip=[];load=0}
-      const take=Math.min(remaining,capacity-load);
-      trip.push({...s,parcels:take,name:s.name+(take<(Number(s.parcels)||0)?' (split)':'')});
-      load+=take;remaining-=take;
-      if(load>=capacity){trips.push(trip);trip=[];load=0}
-    }
-  }
-  if(trip.length)trips.push(trip);
-  return trips;
+  const items=splitStops(inputStops,capacity);if(!items.length)return [];
+  return optimiseTrips(items,[{cap:capacity,kmh:EVAN_EST_SPEED_KMH,kwhKm:0}],items.map(()=>0),{objective:'km',serviceMin:0,reloadMin:0,limitH:Infinity})[0];
 }
 
 function transportActivityTkm(routeStops,legKm,parcelKg){
@@ -811,8 +862,7 @@ async function calculateGlecModel(routeRecords){
   let ebikeKm=0,evanKm=0,currentTkm=0;
   const routeActivity=[];
   routeRecords.forEach(r=>{
-    const legs=r.legKm?.length===r.stops.length+1?r.legKm:fallbackLegKm([HUB,...r.stops,HUB]);
-    const tkm=transportActivityTkm(r.stops,legs,inputs.parcelKg);
+    const tkm=routeTkm(r,inputs.parcelKg);
     currentTkm+=tkm;
     if(r.kind==='van')evanKm+=r.km;else ebikeKm+=r.km;
     routeActivity.push({name:r.name,kind:r.kind,km:r.km,tkm,parcels:r.stops.reduce((s,p)=>s+p.parcels,0),source:r.source});
@@ -849,7 +899,7 @@ function renderGlecReport(report){
         <div class="glec-kpi"><span>SMC-Net WTW</span><b>${r.current.wtw.toFixed(2)} kg</b></div>
         <div class="glec-kpi"><span>Diesel baseline WTW</span><b>${r.baseline.wtw.toFixed(2)} kg</b></div>
         <div class="glec-kpi"><span>Emission difference</span><b>${signed(r.difference)} kg</b></div>
-        <div class="glec-kpi"><span>Relative change</span><b>${signed(r.reductionPct,1)}%</b></div>
+        <div class="glec-kpi"><span>Reduction vs diesel</span><b>${signed(r.reductionPct,1)}%</b></div>
       </div>
       <div style="margin-top:8px">${glecBar('Diesel baseline',r.baseline.wtw,max,true)}${glecBar('SMC-Net chain',r.current.wtw,max,false)}</div>
       <div class="glec-source-note">Result: the SMC-Net scenario ${direction} <b>${Math.abs(r.difference).toFixed(2)} kg CO₂e</b> relative to the independently routed diesel comparison.</div>
@@ -912,8 +962,8 @@ async function recalculateGlecModel(){
 }
 
 function resetGlecDefaults(){
-  const defaults={'glec-parcel-kg':5,'glec-baseline-cap':45,'glec-diesel-l100':10,'glec-evan-kwhkm':0.23,'glec-ebike-kwhkm':0.018,'glec-charge-loss':10,'glec-vehicle-ref-kg':0,'glec-ref-gwp':1430,'glec-diesel-ttw':2.68,'glec-diesel-wtt':0.8,'glec-electricity-ef':0.406,'glec-hub-kwh':4,'glec-hub-diesel-l':0,'glec-hub-ref-kg':0,'glec-hub-direct':0};
-  Object.entries(defaults).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});const gs=document.getElementById('glec-grid-scn');if(gs)gs.value='de2025';try{updateGridNote()}catch(_){}
+  const defaults={'glec-parcel-kg':5,'glec-baseline-cap':45,'glec-diesel-l100':10,'glec-evan-kwhkm':0.23,'glec-ebike-kwhkm':0.018,'glec-charge-loss':10,'glec-vehicle-ref-kg':0,'glec-ref-gwp':1430,'glec-diesel-ttw':2.68,'glec-diesel-wtt':0.8,'glec-electricity-ef':0.406,'glec-hub-kwh':28,'glec-hub-diesel-l':0,'glec-hub-ref-kg':0,'glec-hub-direct':0};
+  Object.entries(defaults).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});const gs=document.getElementById('glec-grid-scn');if(gs)gs.value='de2025';const bp=document.getElementById('glec-boundary-preset');if(bp)bp.value='city';applyBoundary();try{updateGridNote()}catch(_){}
 }
 
 function downloadGlec(filename,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),500)}
@@ -925,8 +975,8 @@ function exportGlecCsv(){
 }
 
 function fleetSummaryHtml(routes,totalKm,totalMinutes,maxResourceMinutes,resourceKm){
-  const totalStops=stops.length,totalParcels=stops.reduce((s,p)=>s+p.parcels,0),totalStopMins=routes.reduce((s,r)=>s+(r.stops?r.stops.length:0)*SERVICE_MIN_PER_STOP,0),totalTravelMins=Math.max(0,totalMinutes-totalStopMins),ebikeKm=resourceKm.ebike||0,evanKm=resourceKm.evan||0;
-  return `<div class="step" style="border:2px solid #0f766e;background:#f0fdfa"><b>Fleet operating summary</b><br><span class="muted">This adds together all active resource routes: E-Bike 1 + E-Bike 2 + E-Bike 3 + E-Van 1.</span><div class="bigstat"><div><span class="muted">Total fleet distance</span><br><b>${totalKm.toFixed(1)} km</b></div><div><span class="muted">Total fleet time</span><br><b>${(totalMinutes/60).toFixed(2)} h</b></div><div><span class="muted">Travel time only</span><br><b>${(totalTravelMins/60).toFixed(2)} h</b></div><div><span class="muted">Stop/service time</span><br><b>${(totalStopMins/60).toFixed(2)} h</b></div><div><span class="muted">E-bike distance</span><br><b>${ebikeKm.toFixed(1)} km</b></div><div><span class="muted">E-van distance</span><br><b>${evanKm.toFixed(1)} km</b></div><div><span class="muted">Longest single resource</span><br><b>${(maxResourceMinutes/60).toFixed(2)} h</b></div><div><span class="muted">Stops / parcels</span><br><b>${totalStops} / ${totalParcels}</b></div></div></div>`;
+  const totalStops=stops.length,totalParcels=stops.reduce((s,p)=>s+p.parcels,0),totalStopMins=routes.reduce((s,r)=>s+(r.stops?r.stops.length:0)*SERVICE_MIN_PER_STOP,0),totalReload=routes.reduce((s,r)=>s+Math.max(0,(r.trips?.length||0)-1)*RELOAD_MIN,0),totalTravelMins=Math.max(0,totalMinutes-totalStopMins-totalReload),ebikeKm=resourceKm.ebike||0,evanKm=resourceKm.evan||0;
+  return `<div class="step" style="border:2px solid #0f766e;background:#f0fdfa"><b>Fleet operating summary</b><br><span class="muted">All active vehicles added together, reloads included.</span><div class="bigstat"><div><span class="muted">Total fleet distance</span><br><b>${totalKm.toFixed(1)} km</b></div><div><span class="muted">Total fleet time</span><br><b>${(totalMinutes/60).toFixed(2)} h</b></div><div><span class="muted">Travel time only</span><br><b>${(totalTravelMins/60).toFixed(2)} h</b></div><div><span class="muted">Stop/service time</span><br><b>${(totalStopMins/60).toFixed(2)} h</b></div><div><span class="muted">E-bike distance</span><br><b>${ebikeKm.toFixed(1)} km</b></div><div><span class="muted">E-van distance</span><br><b>${evanKm.toFixed(1)} km</b></div><div><span class="muted">Reloading at hub</span><br><b>${(totalReload/60).toFixed(2)} h</b></div><div><span class="muted">Longest single resource</span><br><b>${(maxResourceMinutes/60).toFixed(2)} h</b></div><div><span class="muted">Stops / parcels</span><br><b>${totalStops} / ${totalParcels}</b></div></div></div>`;
 }
 
 async function planRoutes(){
@@ -938,25 +988,25 @@ async function planRoutes(){
   const glecResult=document.getElementById('glec-results');if(glecResult)glecResult.innerHTML='<div class="glec-loading"><span class="glec-spinner"></span><span>Calculating route activity, baseline trips, energy and CO₂e…</span></div>';
   for(const r of routes){
     if(!r.stops.length)continue;
-    const pts=[HUB,...r.stops,HUB],stopMins=r.stops.length*SERVICE_MIN_PER_STOP;
-    const routed=await routeWithFallback(pts,r.vehicle),geo=routed.geo,km=routed.km,travelMins=routed.mins,mins=travelMins+stopMins,source=routed.source;
+    const pts=tripPoints(r.trips),stopMins=r.stops.length*SERVICE_MIN_PER_STOP,reloads=r.trips.length-1,reloadMins=reloads*RELOAD_MIN;
+    const routed=await routeWithFallback(pts,r.vehicle),geo=routed.geo,km=routed.km,travelMins=routed.mins,mins=travelMins+stopMins+reloadMins,source=routed.source;
     const legKm=routed.legKm?.length===pts.length-1?routed.legKm:fallbackLegKm(pts);
-    routeRecords.push({id:r.id,name:r.name,kind:r.kind,vehicle:r.vehicle,stops:r.stops.map(s=>({...s})),km,legKm,source,travelMins,mins});
+    routeRecords.push({id:r.id,name:r.name,kind:r.kind,vehicle:r.vehicle,stops:r.stops.map(s=>({...s})),trips:r.trips.map(t=>t.map(s=>({...s}))),reloads,km,legKm,source,travelMins,mins});const visits=routeVisits(routeRecords[routeRecords.length-1]);
     sources.push(source);totalKm+=km;if(r.kind==='van')resourceKm.evan+=km;else resourceKm.ebike+=km;totalMinutes+=mins;maxResourceMinutes=Math.max(maxResourceMinutes,mins);
     addClusterArea(r);
     const id='route-'+r.id+'-'+Date.now();routeIds.push(id);const resColor=RESOURCE_COLORS[r.id]||'#2563eb';
     map.addSource(id,{type:'geojson',data:{type:'Feature',geometry:geo,properties:{resource:r.name}}});
     map.addLayer({id,type:'line',source:id,layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':resColor,'line-width':r.kind==='van'?7:5,'line-opacity':0,'line-opacity-transition':{duration:900,delay:0}}});requestAnimationFrame(()=>{try{map.setPaintProperty(id,'line-opacity',0.9)}catch(_){}});
     geo.coordinates.forEach(c=>allCoords.push(c));
-    const routeHours=mins/60,deadlineStatus=routeHours<=DAILY_LIMIT_HOURS?`<span style="color:#16a34a;font-weight:800">Within ${DAILY_LIMIT_HOURS} h</span>`:`<span style="color:#dc2626;font-weight:800">Exceeds ${DAILY_LIMIT_HOURS} h</span>`,overload=r.parcels>r.capacity?` <span style="color:#dc2626;font-weight:800">Over capacity</span>`:'';
-    if(routeHours>DAILY_LIMIT_HOURS)warnings.push(`${r.name} exceeds the daily deadline (${routeHours.toFixed(2)} h).`);if(r.parcels>r.capacity)warnings.push(`${r.name} exceeds parcel capacity (${r.parcels}/${r.capacity}).`);
-    const clusterLabel=r.kind==='van'?'Priority high-capacity van cluster':'Motor e-bike zone cluster',stopDetail=`${r.stops.length} × ${SERVICE_MIN_PER_STOP} min = ${stopMins.toFixed(1)} min`;
-    totalHtml+=`<div class="step resourceCard" style="--res-color:${RESOURCE_COLORS[r.id]||'#2563eb'}"><b><span class="resourceSwatch" style="--res-color:${RESOURCE_COLORS[r.id]||'#2563eb'}"></span>${r.name}</b><span class="resourceTag">${r.vehicle}</span>${overload}<br><span class="muted">${clusterLabel} · ${r.stops.length} stops · ${r.parcels}/${r.capacity} parcels · ${km.toFixed(1)} km · travel <b>${hoursLabel(travelMins)}</b> · stop time <b>${stopDetail}</b> · final total <b>${routeHours.toFixed(2)} h</b> · ${deadlineStatus} · ${source}</span>${deadlineNotice(mins)}<table class="parcelTable"><thead><tr><th>Stop</th><th>Parcels</th><th>Service time</th><th>Location</th></tr></thead><tbody>${r.stops.map((s,i)=>`<tr><td>${i+1}. ${s.name}</td><td>${s.parcels}</td><td>${SERVICE_MIN_PER_STOP} min</td><td>${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}</td></tr>`).join('')}</tbody></table></div>`;
+    const routeHours=mins/60,deadlineStatus=routeHours<=DAILY_LIMIT_HOURS?`<span style="color:#16a34a;font-weight:800">Within ${DAILY_LIMIT_HOURS} h</span>`:`<span style="color:#dc2626;font-weight:800">Exceeds ${DAILY_LIMIT_HOURS} h</span>`,overload='';
+    if(routeHours>DAILY_LIMIT_HOURS)warnings.push(`${r.name} exceeds the daily deadline (${routeHours.toFixed(2)} h).`);if(km>RANGE_KM[r.kind])warnings.push(`${r.name} drives ${km.toFixed(0)} km, more than one charge (${RANGE_KM[r.kind]} km).`);
+    const stopDetail=`${r.stops.length} × ${SERVICE_MIN_PER_STOP} min = ${stopMins.toFixed(1)} min`;
+    totalHtml+=`<div class="step resourceCard" style="--res-color:${RESOURCE_COLORS[r.id]||'#2563eb'}"><b><span class="resourceSwatch" style="--res-color:${RESOURCE_COLORS[r.id]||'#2563eb'}"></span>${r.name}</b><span class="resourceTag">${r.vehicle}</span>${overload}<br><span class="muted">${r.stops.length} stops · ${r.parcels} parcels · <b>${r.trips.length} trip${r.trips.length>1?'s':''}</b> of max ${r.capacity} · ${km.toFixed(1)} km · back at ${hm(visits.end)}<br>travel ${hoursLabel(travelMins)} + stops ${stopDetail}${reloads?` + reload ${reloads} × ${RELOAD_MIN} min`:''} = <b>${routeHours.toFixed(2)} h</b> · ${deadlineStatus} · ${source}</span>${deadlineNotice(mins)}<table class="parcelTable"><thead><tr><th>Stop</th><th>Parcels</th><th>Arrival</th></tr></thead><tbody>${visits.visits.map(x=>(x.seq===1&&r.trips.length>1?`<tr class="triprow"><td colspan="3">Trip ${x.trip}${x.trip>1?', after reload at hub':''}</td></tr>`:'')+`<tr><td>${x.seq}. ${esc(x.stop.name)}</td><td>${x.stop.parcels}</td><td>${hm(x.eta)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   lastRouteRecords=routeRecords;lastGlecReport=await calculateGlecModel(routeRecords);renderGlecReport(lastGlecReport);
-  const active=routes.filter(r=>r.stops.length).length,feasible=warnings.length===0,notice=feasible?`<div class="hint"><b>Scenario feasible:</b> every active resource finishes within the ${DAILY_LIMIT_HOURS}-hour deadline.</div>`:`<div class="warnbox"><b>Scenario warning:</b> this delivery day is not feasible as planned.<br>${warnings.map(w=>'• '+w).join('<br>')}</div>`,fleetSummary=fleetSummaryHtml(routes,totalKm,totalMinutes,maxResourceMinutes,resourceKm);
+  const active=routes.filter(r=>r.stops.length).length,feasible=warnings.length===0,notice=feasible?`<div class="hint"><b>Scenario feasible:</b> every active resource finishes within the ${DAILY_LIMIT_HOURS}-hour deadline.</div>`:`<div class="warnbox"><b>Scenario warning:</b> this delivery day does not fit. Add a vehicle or remove stops.<br>${warnings.map(w=>'• '+w).join('<br>')}</div>`,fleetSummary=fleetSummaryHtml(routes,totalKm,totalMinutes,maxResourceMinutes,resourceKm);
   const carbonBrief=`<div class="step" style="border-left:5px solid #0f766e"><b>GLEC result</b><br><span class="muted">SMC-Net WTW <b>${lastGlecReport.current.wtw.toFixed(2)} kg CO₂e</b> · independently routed diesel baseline <b>${lastGlecReport.baseline.wtw.toFixed(2)} kg CO₂e</b> · difference <b>${signed(lastGlecReport.difference)} kg</b>. Full breakdown is in the right panel.</span></div>`;
-  document.getElementById('timeline').innerHTML=`<div class="step"><b>Total clustered allocation</b><br><span class="muted">Route color and cluster shade identify each resource. ${active}/4 active resources · ${stops.length} delivery stop(s) · ${stops.reduce((s,p)=>s+p.parcels,0)} parcel(s) · ${[...new Set(sources)].join(', ')}</span><br>Start time: <b>${selectedStartLabel()}</b><br><b>${totalKm.toFixed(1)} km</b> total road distance · <b>${hoursLabel(totalMinutes)}</b> total fleet operating time · <b>${hoursLabel(maxResourceMinutes)}</b> longest resource route</div>${fleetSummary}${carbonBrief}${notice}`+totalHtml;
+  document.getElementById('timeline').innerHTML=`<div class="step"><b>Total clustered allocation</b><br><span class="muted">Route color and cluster shade identify each resource. ${active}/${FLEET.length} active resources · ${stops.length} delivery stop(s) · ${stops.reduce((s,p)=>s+p.parcels,0)} parcel(s) · ${[...new Set(sources)].join(', ')}</span><br>Start time: <b>${selectedStartLabel()}</b><br><b>${totalKm.toFixed(1)} km</b> total road distance · <b>${hoursLabel(totalMinutes)}</b> total fleet operating time · <b>${hoursLabel(maxResourceMinutes)}</b> longest resource route</div>${fleetSummary}${carbonBrief}${notice}`+totalHtml;
   lastPlanGenerated=true;document.getElementById('sum-km').textContent=totalKm.toFixed(1);document.getElementById('sum-time').textContent=(totalMinutes/60).toFixed(2)+' h';fitToCoords(allCoords)
 }
 function fitToCoords(coords){if(!coords.length)return;let minLng=coords[0][0],maxLng=coords[0][0],minLat=coords[0][1],maxLat=coords[0][1];coords.forEach(c=>{minLng=Math.min(minLng,c[0]);maxLng=Math.max(maxLng,c[0]);minLat=Math.min(minLat,c[1]);maxLat=Math.max(maxLat,c[1])});map.fitBounds([[minLng,minLat],[maxLng,maxLat]],{padding:70,maxZoom:15,duration:700})}
@@ -1007,10 +1057,7 @@ async function loadDemoDay(){
   stops.forEach(p=>addStopMarker(p,true));
   renderStops();updateSummary();
   fitToCoords(stops.map(p=>[p.lng,p.lat]));
-  // Demo works without a HERE key: use OSRM unless a key is already stored.
-  let hasKey=false;try{hasKey=!!localStorage.getItem('here_api_key')}catch(_){}
-  const prev=hereDeclined;if(!hasKey)hereDeclined=true;
-  try{await planRoutes()}finally{hereDeclined=prev}
+  await planWithoutPrompt();
 }
 
 /* ---------- number helpers ---------- */
@@ -1025,7 +1072,7 @@ function allocateScenario(n,ppd,seed){
   finally{stops=saved}
 }
 function evalScenario(alloc,opts){
-  const o=Object.assign({roadFactor:1.45,bikeKmh:MOTOR_EBIKE_SPEED_KMH,vanKmh:EVAN_EST_SPEED_KMH,serviceMin:SERVICE_MIN_PER_STOP},opts||{});
+  const o=Object.assign({roadFactor:1.45,bikeKmh:MOTOR_EBIKE_SPEED_KMH,vanKmh:EVAN_EST_SPEED_KMH,serviceMin:SERVICE_MIN_PER_STOP,reloadMin:RELOAD_MIN},opts||{});
   const gi=Object.assign({},getGlecInputs(),(opts&&opts.inputs)||{});
   const rk=(a,b)=>havKm(a,b)*o.roadFactor;
   const routeKm=pts=>{let k=0;for(let i=0;i<pts.length-1;i++)k+=rk(pts[i],pts[i+1]);return k};
@@ -1033,16 +1080,16 @@ function evalScenario(alloc,opts){
   alloc.routes.forEach(r=>{
     if(!r.stops.length)return;
     active++;
-    const km=routeKm([HUB,...r.stops,HUB]);
-    const h=km/(r.kind==='van'?o.vanKmh:o.bikeKmh)+r.stops.length*o.serviceMin/60;
+    const km=routeKm(tripPoints(r.trips));
+    const h=km/(r.kind==='van'?o.vanKmh:o.bikeKmh)+r.stops.length*o.serviceMin/60+(r.trips.length-1)*o.reloadMin/60;
     const p=r.stops.reduce((s,x)=>s+x.parcels,0);
     if(r.kind==='van')vanKm+=km;else bikeKm+=km;
     maxH=Math.max(maxH,h);totH+=h;parcels+=p;
     if(h>DAILY_LIMIT_HOURS)overTime++;
-    reloads+=Math.max(0,Math.ceil(p/r.capacity)-1);
+    reloads+=r.trips.length-1;
     rows.push({name:r.name,kind:r.kind,stops:r.stops.length,parcels:p,km,hours:h,capacity:r.capacity});
   });
-  const trips=buildBaselineTrips(alloc.arr,Math.max(1,gi.baselineCap));
+  const trips=alloc.baseCap===gi.baselineCap?alloc.baseTrips:buildBaselineTrips(alloc.arr,gi.baselineCap);alloc.baseCap??=(alloc.baseTrips=trips,gi.baselineCap);
   let baseKm=0;trips.forEach(t=>{baseKm+=routeKm([HUB,...t,HUB])});
   const loss=Math.min(.5,Math.max(0,gi.chargeLossPct/100)),mult=1/(1-loss||1);
   const batt=vanKm*gi.evanKwhKm+bikeKm*gi.ebikeKwhKm,grid=batt*mult;
@@ -1075,7 +1122,7 @@ function runScenarioComparison(){
     return Object.assign({adopt:a,smes,deliveries:n},evalScenario(allocateScenario(n,s.ppd)));
   });
   lastScenarioRun={inputs:s,cols,capacity:findTimeCapacity(s.ppd),generatedAt:new Date().toISOString()};
-  lastSensitivity=null;
+  lastSensitivity=null;runBreakEven();
   renderScenarios();
 }
 function runSensitivity(){
@@ -1083,6 +1130,8 @@ function runSensitivity(){
   const alloc=allocateScenario(n,s.ppd),base=evalScenario(alloc),gi=getGlecInputs();
   const P=[
     ['Grid emission factor',f=>({inputs:{electricityEf:gi.electricityEf*f}})],
+    ['Hub electricity (kWh/day)',f=>({inputs:{hubKwh:gi.hubKwh*f}})],
+    ['Reload time at hub',f=>({reloadMin:RELOAD_MIN*f})],
     ['Diesel use (L/100 km)',f=>({inputs:{dieselL100:gi.dieselL100*f}})],
     ['E-van energy (kWh/km)',f=>({inputs:{evanKwhKm:gi.evanKwhKm*f}})],
     ['Diesel van capacity',f=>({inputs:{baselineCap:Math.max(1,Math.round(gi.baselineCap*f))}})],
@@ -1108,14 +1157,14 @@ function renderScenarios(){
   const maxKg=Math.max(...cols.map(c=>Math.max(c.elecKg,c.baseKg)),1);
   box.innerHTML=`
     <div class="glec-card"><b>Same city, three adoption levels</b>
-      <div class="glec-mini" style="margin-top:4px">Synthetic deliveries spread over Stuttgart districts, allocated to the 3 e-bikes + 1 e-van with the planner's own clustering, then compared with a diesel-van baseline using your GLEC inputs. Estimator based: distances are straight-line × 1.45, so treat it as a model, not a routed result.</div>
+      <div class="glec-mini" style="margin-top:4px">Synthetic deliveries spread over Stuttgart districts, planned for your fleet with the same optimiser as the map, then compared with a diesel van using your GLEC inputs. Estimator based: distances are straight-line × 1.45, so treat it as a model, not a routed result.</div>
       <div style="overflow:auto"><table class="glec-table"><thead><tr><th>Adoption of ${fx(s.universe,0)} SMEs</th>${th}</tr></thead><tbody>
         ${row('SMEs served',c=>fx(c.smes,0))}
         ${row('Deliveries per day',c=>fx(c.deliveries,0))}
         ${row('Busiest resource',c=>`${fx(c.maxHours,2)} h`)}
         ${row('Within 7.5 h?',c=>chipFeas(c.timeFeasible,'yes','no'))}
         ${row('Fleet utilisation',c=>fx(c.utilisation,0)+'%')}
-        ${row('Reloads needed*',c=>fx(c.reloads,0))}
+        ${row('Hub reloads',c=>fx(c.reloads,0))}
         ${row('E-bike / e-van km',c=>`${fx(c.bikeKm,0)} / ${fx(c.vanKm,0)}`)}
         ${row('Diesel baseline trips · km',c=>`${c.baseTrips} · ${fx(c.baseKm,0)}`)}
         ${row('CO₂e SMC-Net (kg)',c=>fx(c.elecKg,1))}
@@ -1124,8 +1173,8 @@ function renderScenarios(){
         ${row('g CO₂e per parcel (SMC / diesel)',c=>`${fx(c.elecGPerParcel,0)} / ${fx(c.baseGPerParcel,0)}`)}
       </tbody></table></div>
       <div style="margin-top:8px">${cols.map(c=>glecBar(fx(c.adopt,0)+'% SMC',c.elecKg,maxKg)+glecBar(fx(c.adopt,0)+'% diesel',c.baseKg,maxKg,true)).join('')}</div>
-      <div class="glec-source-note"><b>Time-limited capacity:</b> about ${capacity.deliveries} deliveries per day before the busiest resource passes 7.5 h${capacity.firstFail?'':' (search limit reached)'}. The business plan uses a planning cap of 122 per day.<br>*A single load holds ${nval('bike-capacity',12)} parcels per e-bike and ${nval('van-capacity',45)} for the van, so busier days need reloads at the hub. Extra hub returns are not added to km or hours here, so heavy scenarios are optimistic.<br><b>Reading the CO₂e rows:</b> the reduction depends on the GLEC boundary. With the default inputs the hub uses only ${fx(getGlecInputs().hubKwh,0)} kWh per day, so the share saved is higher than a wider-scope figure such as the plan's 49% with German grid power. Set the hub and other inputs to match your boundary before comparing.</div>
-    </div>`;
+      <div class="glec-source-note"><b>Time-limited capacity:</b> about ${capacity.deliveries} deliveries per day before the busiest resource passes 7.5 h${capacity.firstFail?'':' (search limit reached)'}. The business plan uses a planning cap of 122 per day. Reload trips are included in km and hours. Heavier traffic, failed drops and breaks are not.</div>
+    </div>${breakEvenHtml()}`;
 }
 function renderSensitivity(){
   const box=document.getElementById('scn-sens');if(!box||!lastSensitivity)return;
@@ -1143,9 +1192,12 @@ function assumptionRows(){
   const gi=getGlecInputs();
   return [
     ['Hub location',`${HUB.lat}, ${HUB.lng}`,'plan','Central Stuttgart micro-hub from the business plan'],
-    ['Fleet','3 motor e-bikes + 1 e-van','plan','Launch setup in the business plan'],
+    ['Fleet',`${FLEET.filter(f=>f.kind==='bike').length} motor e-bikes + ${FLEET.filter(f=>f.kind==='van').length} e-vans`,'input','Business plan launch setup is 3 + 1'],
     ['Daily limit per resource',`${DAILY_LIMIT_HOURS} h`,'plan','Working day used for feasibility'],
-    ['Service time per stop',`${SERVICE_MIN_PER_STOP} min`,'assumption','Validate with pilot or interview data'],
+    ['Service time per stop',`${SERVICE_MIN_PER_STOP} min`,'assumption','The plan gives a range of 5 to 10 minutes'],
+    ['Reload time at hub',`${RELOAD_MIN} min`,'assumption','No source yet. Measure in a pilot'],
+    ['Hub electricity',`${gi.hubKwh} kWh/day`,gi.hubKwh===28?'plan':'input','Plan: 7,000 kWh per year over 250 days'],
+    ['Vehicle range',`${RANGE_KM.bike} km e-bike, ${RANGE_KM.van} km e-van`,'plan','One charge. Exceeding it raises a warning'],
     ['E-bike speed',`${MOTOR_EBIKE_SPEED_KMH} km/h`,'assumption','Modelled average on road geometry'],
     ['E-van speed',`${EVAN_EST_SPEED_KMH} km/h`,'estimator','Used when the routing service gives no duration'],
     ['Road distance factor','1.45 × straight line','estimator','Used in scenarios and as routing fallback'],
@@ -1165,7 +1217,7 @@ function renderAssumptions(){
 }
 function exportScenariosJson(){
   if(!lastScenarioRun)runScenarioComparison();
-  const out={title:'SMC-Net scenario study (modelled)',generatedAt:new Date().toISOString(),note:'Synthetic deliveries; estimator-based distances. Not measured data.',assumptions:assumptionRows().map(r=>({item:r[0],value:r[1],type:r[2],note:r[3]})),scenarios:lastScenarioRun.cols.map(c=>({adoptionPct:c.adopt,smes:c.smes,deliveriesPerDay:c.deliveries,busiestResourceHours:c.maxHours,timeFeasible:c.timeFeasible,utilisationPct:c.utilisation,reloadsNeeded:c.reloads,ebikeKm:c.bikeKm,evanKm:c.vanKm,dieselBaselineTrips:c.baseTrips,dieselBaselineKm:c.baseKm,co2eSmcKg:c.elecKg,co2eDieselKg:c.baseKg,reductionPct:c.reductionPct})),timeLimitedCapacityDeliveries:lastScenarioRun.capacity.deliveries,sensitivity:lastSensitivity,currentPlanStakeholders:lastStakeholders};
+  const out={title:'SMC-Net scenario study (modelled)',generatedAt:new Date().toISOString(),note:'Synthetic deliveries; estimator-based distances. Not measured data.',assumptions:assumptionRows().map(r=>({item:r[0],value:r[1],type:r[2],note:r[3]})),scenarios:lastScenarioRun.cols.map(c=>({adoptionPct:c.adopt,smes:c.smes,deliveriesPerDay:c.deliveries,busiestResourceHours:c.maxHours,timeFeasible:c.timeFeasible,utilisationPct:c.utilisation,reloadsNeeded:c.reloads,ebikeKm:c.bikeKm,evanKm:c.vanKm,dieselBaselineTrips:c.baseTrips,dieselBaselineKm:c.baseKm,co2eSmcKg:c.elecKg,co2eDieselKg:c.baseKg,reductionPct:c.reductionPct})),timeLimitedCapacityDeliveries:lastScenarioRun.capacity.deliveries,breakEven:lastBreakEven,sensitivity:lastSensitivity,currentPlanStakeholders:lastStakeholders};
   downloadText('smc-net-scenarios.json',JSON.stringify(out,null,2),'application/json');
 }
 function exportScenariosCsv(){
@@ -1178,14 +1230,7 @@ function exportScenariosCsv(){
 /* ---------- stakeholder views (from the current plan) ---------- */
 let lastStakeholders=null;
 function planEtas(recs){
-  const [hh,mm]=(document.getElementById('start-time')?.value||'08:30').split(':').map(Number);
-  const startMin=(hh||0)*60+(mm||0),etas=[];
-  recs.forEach(r=>{
-    const legs=(r.legKm&&r.legKm.length===r.stops.length+1)?r.legKm:fallbackLegKm([HUB,...r.stops,HUB]);
-    const minPerKm=(r.travelMins!=null&&r.km>0)?r.travelMins/r.km:60/(r.kind==='van'?EVAN_EST_SPEED_KMH:MOTOR_EBIKE_SPEED_KMH);
-    let t=startMin;
-    r.stops.forEach((s,i)=>{t+=legs[i]*minPerKm;etas.push(t);t+=SERVICE_MIN_PER_STOP});
-  });
+  const etas=recs.flatMap(r=>routeVisits(r).visits.map(x=>x.eta)),startMin=0;
   return {etas:etas.sort((a,b)=>a-b),startMin};
 }
 function lensKpi(label,value,sub){return `<div class="glec-kpi"><span>${esc(label)}</span><b>${value}</b>${sub?`<div class="glec-mini">${sub}</div>`:''}</div>`}
@@ -1244,11 +1289,116 @@ function renderStakeholders(){
   S.map((x,i)=>`<details class="glec-section"${i===0?' open':''}><summary>${esc(x.name)} <span class="glec-chip amber">modelled</span></summary><div class="glec-section-body"><div class="glec-mini">${esc(x.cares)}</div><div class="glec-kpis">${x.kpis.join('')}</div><div class="glec-source-note"><b>Validate with:</b> ${esc(x.validate)}</div></div></details>`).join('');
 }
 
+/* ---------- stops in and out: address search, CSV, share link, driver sheet ---------- */
+const MAX_STOPS=300;
+function toolMsg(t,bad){const el=document.getElementById('tool-msg');if(!el)return;el.textContent=t;el.style.color=bad?'#a42323':''}
+function pushStop(name,lat,lng,parcels){const id='stop-'+Date.now().toString(36)+'-'+stops.length+'-'+Math.floor(Math.random()*1e6);const p={id,name:String(name||`Delivery stop ${stops.length+1}`).slice(0,80),lat,lng,parcels:Math.min(999,Math.max(1,Math.round(Number(parcels)||1)))};stops.push(p);addStopMarker(p,true);return p}
+function stopsChanged(){clearRoutes();renderStops();updateSummary();if(stops.length)fitToCoords(stops.map(p=>[p.lng,p.lat]))}
+async function planWithoutPrompt(){let has=false;try{has=!!localStorage.getItem('here_api_key')}catch(_){}const prev=hereDeclined;if(!has)hereDeclined=true;try{await planRoutes()}finally{hereDeclined=prev}}
+let geoNext=0;
+async function geocode(q){ // Nominatim usage policy: at most one request per second, no autocomplete
+  const wait=geoNext-Date.now();geoNext=Math.max(Date.now(),geoNext)+1100;if(wait>0)await new Promise(r=>setTimeout(r,wait));
+  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=de&bounded=1&viewbox=9.045,48.870,9.318,48.684&q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Address service answered HTTP '+r.status);
+  const j=await r.json();return j[0]?{lat:+j[0].lat,lng:+j[0].lon}:null;
+}
+async function addAddress(e){
+  e.preventDefault();const inp=document.getElementById('addr'),q=inp.value.trim();if(!q)return;
+  if(stops.length>=MAX_STOPS){toolMsg(`Limit of ${MAX_STOPS} stops reached.`,true);return}
+  toolMsg('Searching…');
+  try{const g=await geocode(q);
+    if(!g){toolMsg('No match in Stuttgart. Try street, number and postcode.',true);return}
+    if(!isInsideTarget(g.lng,g.lat)){toolMsg('That address is outside the service area.',true);return}
+    pushStop(q,g.lat,g.lng,1);stopsChanged();inp.value='';toolMsg('Stop added.');
+  }catch(err){toolMsg('Address search failed: '+err.message,true)}
+}
+function parseCsv(text){
+  text=text.replace(/^\uFEFF/,'');const first=text.split(/\r?\n/,1)[0],sep=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],cell='',quoted=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=c}
+    else if(c==='"')quoted=true;else if(c===sep){row.push(cell);cell=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean));
+}
+async function importStops(text){
+  const rows=parseCsv(text);if(rows.length<2){toolMsg('The file needs a header row and at least one stop.',true);return}
+  const h=rows[0].map(x=>x.toLowerCase()),col=(...n)=>h.findIndex(x=>n.includes(x));
+  const cN=col('name','stop','customer','kunde'),cA=col('address','adresse'),cLat=col('lat','latitude'),cLng=col('lng','lon','long','longitude'),cP=col('parcels','pakete','qty','quantity');
+  if(cA<0&&(cLat<0||cLng<0)){toolMsg('Needs columns lat and lng, or address. Optional: name, parcels.',true);return}
+  const num=v=>v===undefined||v===''?NaN:Number(String(v).replace(',','.'));
+  let ok=0,outside=0,failed=0,lookups=0,over=0;
+  for(const r of rows.slice(1)){
+    if(stops.length>=MAX_STOPS){over++;continue}
+    let lat=num(r[cLat]),lng=num(r[cLng]);const addr=cA>=0?r[cA]:'';
+    if(!(Number.isFinite(lat)&&Number.isFinite(lng))){
+      if(!addr||lookups>=30){failed++;continue}
+      lookups++;toolMsg(`Looking up address ${lookups}…`);
+      try{const g=await geocode(addr);if(!g){failed++;continue}lat=g.lat;lng=g.lng}catch(_){failed++;continue}
+    }
+    if(!isInsideTarget(lng,lat)){outside++;continue}
+    pushStop(r[cN]||addr,lat,lng,num(r[cP]));ok++;
+  }
+  stopsChanged();
+  toolMsg([`${ok} stops imported`,outside&&`${outside} outside the service area`,failed&&`${failed} not located (max 30 address lookups per file)`,over&&`${over} over the ${MAX_STOPS}-stop limit`].filter(Boolean).join(' · '),!ok);
+}
+function importFile(input){const f=input.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>importStops(String(rd.result));rd.onerror=()=>toolMsg('Could not read that file.',true);rd.readAsText(f);input.value=''}
+const SHARE_FIELDS=['start-time','bike-capacity','van-capacity','fleet-bikes','fleet-vans','rule-service','rule-reload','rule-objective'];
+function shareUrl(){const q=new URLSearchParams();q.set('s',stops.map(p=>[Math.round(p.lat*1e5),Math.round(p.lng*1e5),p.parcels].join('.')).join('_'));q.set('c',SHARE_FIELDS.map(id=>document.getElementById(id).value).join('|'));return location.href.split('#')[0]+'#'+q}
+async function copyShareLink(){
+  if(!stops.length){toolMsg('Add stops first.',true);return}
+  const u=shareUrl();try{await navigator.clipboard.writeText(u);toolMsg('Link copied. It holds stop positions, parcels and planner settings, not names or keys.')}
+  catch(_){history.replaceState(null,'',u);toolMsg('Copy the link from the address bar.')}
+}
+function loadShared(){
+  const q=new URLSearchParams(location.hash.slice(1)),s=q.get('s');if(!s)return false;
+  (q.get('c')||'').split('|').forEach((v,i)=>{const el=document.getElementById(SHARE_FIELDS[i]);if(!el||!v)return;const old=el.value;el.value=v;if(!el.value)el.value=old});
+  s.split('_').slice(0,MAX_STOPS).forEach(x=>{const [a,b,n]=x.split('.').map(Number);if(Number.isFinite(a)&&Number.isFinite(b)&&isInsideTarget(b/1e5,a/1e5))pushStop('',a/1e5,b/1e5,n)});
+  readRules();renderLegend();if(!stops.length)return false;stopsChanged();toolMsg(`${stops.length} stops loaded from the link.`);planWithoutPrompt();return true;
+}
+const csvCell=v=>{let s=String(v);if(/^[=+\-@\t]/.test(s)&&!/^-?\d+(\.\d+)?$/.test(s))s="'"+s;return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function exportRouteSheet(){
+  if(!lastRouteRecords.length){toolMsg('Generate routes first.',true);return}
+  const L=[['vehicle','trip','stop_no','stop','parcels','arrival','leg_km','lat','lng']];
+  lastRouteRecords.forEach(r=>routeVisits(r).visits.forEach(x=>L.push([r.name,x.trip,x.seq,x.stop.name,x.stop.parcels,hm(x.eta),x.legKm.toFixed(2),x.stop.lat.toFixed(5),x.stop.lng.toFixed(5)])));
+  downloadText('smc-net-driver-sheet.csv',L.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv');toolMsg('Driver sheet downloaded.');
+}
+/* ---------- accounting boundary presets ---------- */
+const BOUNDARY={
+  city:{v:{'glec-hub-kwh':28,'glec-baseline-hub':'none','glec-evan-kwhkm':0.23,'glec-ebike-kwhkm':0.018,'glec-charge-loss':10,'glec-grid-scn':'de2025'},note:'Default. Hub electricity from your business plan (7,000 kWh per year over 250 days = 28 kWh per day) with the German grid 2025. Diesel is driving only.'},
+  plan:{v:{'glec-hub-kwh':28,'glec-baseline-hub':'none','glec-evan-kwhkm':0.19,'glec-ebike-kwhkm':0.012,'glec-charge-loss':26.8,'glec-grid-scn':'plan'},note:'Pitch deck Annex 8 inputs: 0.44 kg CO₂e/kWh, 0.19 and 0.012 kWh/km. The 26.8% loss is derived so that charging and handling match the plan total. The diesel side stays routed here, so the result will not equal the 49% in the deck, which assumes fixed distances.'},
+  narrow:{v:{'glec-hub-kwh':4,'glec-baseline-hub':'same','glec-evan-kwhkm':0.23,'glec-ebike-kwhkm':0.018,'glec-charge-loss':10,'glec-grid-scn':'de2025'},note:'The dashboard default before this version: 4 kWh hub per day, same hub on both sides. It understates hub energy; keep it for comparison only.'}
+};
+function applyBoundary(){const b=BOUNDARY[sval('glec-boundary-preset','city')];if(!b)return;Object.entries(b.v).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v});applyGridScenario();boundaryNote();renderAssumptions()}
+function boundaryNote(){const n=document.getElementById('boundary-note'),b=BOUNDARY[sval('glec-boundary-preset','city')];if(n&&b)n.textContent=b.note}
+/* ---------- break-even volume ---------- */
+let lastBreakEven=null;
+function runBreakEven(){
+  const ppd=readScenarioInputs().ppd,pts=[5,10,15,20,30,40,60,80,100,120,140].map(n=>{const m=evalScenario(allocateScenario(n,ppd));return {n,smc:m.elecKg/n*1000,diesel:m.baseKg/n*1000,ok:m.timeFeasible}});
+  let be=null;for(let i=pts.length-1;i>=0;i--){if(pts[i].smc<pts[i].diesel)be=pts[i].n;else break}
+  lastBreakEven={points:pts,breakEven:be};
+}
+function breakEvenHtml(){
+  if(!lastBreakEven)return '';const {points:P,breakEven:be}=lastBreakEven,W=340,H=170,L=38,B=26,T=10,R=8,mx=P[P.length-1].n,my=Math.max(...P.map(p=>Math.max(p.smc,p.diesel)))*1.05;
+  const x=n=>L+(W-L-R)*n/mx,y=v=>T+(H-T-B)*(1-v/my),path=k=>P.map((p,i)=>(i?'L':'M')+x(p.n).toFixed(1)+' '+y(p[k]).toFixed(1)).join(' ');
+  const step=[50,100,200,250,500,1000,2000,5000].find(s=>my/s<=5)||10000,ticks=[];for(let v=0;v<=my;v+=step)ticks.push(v);
+  return `<div class="glec-card"><b>How many deliveries make the hub worthwhile?</b><div class="glec-mini" style="margin-top:4px">g CO₂e per delivery. The hub uses the same electricity on a quiet day, so its share falls as volume grows.</div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="CO2e per delivery against deliveries per day for SMC-Net and diesel" style="margin-top:6px;font-size:9px">
+  ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3eae6"/><text x="${L-5}" y="${y(v)+3}" text-anchor="end" fill="#5f6f67">${v}</text>`).join('')}
+  ${[0,40,80,120].map(n=>`<text x="${x(n)}" y="${H-13}" text-anchor="middle" fill="#5f6f67">${n}</text>`).join('')}<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" fill="#5f6f67">deliveries per day</text>
+  <path d="${path('diesel')}" fill="none" stroke="#d64545" stroke-width="2" stroke-dasharray="5 3"/><path d="${path('smc')}" fill="none" stroke="#0b8f6a" stroke-width="2.5"/>
+  ${P.map(p=>`<circle cx="${x(p.n)}" cy="${y(p.smc)}" r="2.6" fill="#0b8f6a"><title>${p.n}/day: SMC-Net ${p.smc.toFixed(0)} g, diesel ${p.diesel.toFixed(0)} g</title></circle>`).join('')}</svg>
+  <div class="glec-mini"><span style="color:#0b8f6a;font-weight:700">Solid: SMC-Net</span> · <span style="color:#d64545;font-weight:700">Dashed: diesel</span></div>
+  <div class="glec-source-note">${be===null?'SMC-Net does not beat diesel at any tested volume with these inputs.':be===P[0].n?`SMC-Net is already below diesel at ${be} deliveries per day, the smallest volume tested.`:`<b>Break-even: about ${be} deliveries per day.</b> Below that, hub electricity outweighs the driving saved.`}</div></div>`;
+}
+
 // animate summary numbers when they change
 (function(){const ids=['sum-stops','sum-parcels','sum-km','sum-time','sum-co2'];
 ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;
 new MutationObserver(()=>{el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}).observe(el,{childList:true,characterData:true,subtree:true});});})();
-setTimeout(()=>{try{renderStakeholders();renderAssumptions();runScenarioComparison()}catch(e){console.warn('Scenario init failed',e)}},0);
+readRules();renderLegend();boundaryNote();
+setTimeout(()=>{try{loadShared()}catch(e){console.warn('share link',e)}try{renderStakeholders();renderAssumptions();runScenarioComparison()}catch(e){console.warn('Scenario init failed',e)}},0);
 </script>
 </body>
 </html>
