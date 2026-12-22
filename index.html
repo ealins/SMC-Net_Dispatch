@@ -483,7 +483,8 @@ function addHubMarker(){if(hubAdded)return;hubAdded=true;const el=document.creat
 function isInsideTarget(lng,lat){let inside=false;for(let i=0,j=TARGET.length-1;i<TARGET.length;j=i++){const xi=TARGET[i][0],yi=TARGET[i][1],xj=TARGET[j][0],yj=TARGET[j][1];const intersect=((yi>lat)!=(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi);if(intersect)inside=!inside}return inside}
 function flashAreaWarning(){const w=document.getElementById('area-warning');w.style.display='block';setTimeout(()=>w.style.display='none',3500)}
 function havKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;const x=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
-function estRoadKm(a,b){return havKm(a,b)*1.45}
+const ROAD_FACTOR=2.0; // measured: 60 tours on 12 synthetic days routed with OSRM gave 2.035 (paper/osrm_validation.csv)
+function estRoadKm(a,b){return havKm(a,b)*ROAD_FACTOR}
 function bearingName(a,b){const dy=b.lat-a.lat,dx=b.lng-a.lng;if(Math.abs(dy)>Math.abs(dx)*1.5)return dy>0?'N':'S';if(Math.abs(dx)>Math.abs(dy)*1.5)return dx>0?'E':'W';return (dy>0?'N':'S')+(dx>0?'E':'W')}
 function popupHtml(p){return `<div><div class="popup-title">${esc(p.name)}</div><div class="muted">Delivery location</div><div class="popup-grid"><div><span class="muted">Coordinates</span><br><b>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b></div><div><span class="muted">Direction</span><br><b>${bearingName(HUB,p)}</b></div><div><span class="muted">Road estimate</span><br><b>${estRoadKm(HUB,p).toFixed(1)} km</b></div><div><span class="muted">Parcels</span><br><b>${p.parcels}</b></div></div></div>`}
 map.on('click',e=>{if(!isInsideTarget(e.lngLat.lng,e.lngLat.lat)){flashAreaWarning();return}const n=stops.length+1;if(n>MAX_STOPS){toolMsg(`Limit of ${MAX_STOPS} stops reached.`,true);return}const p={id:'stop-'+Date.now(),name:'Delivery stop '+n,lat:e.lngLat.lat,lng:e.lngLat.lng,parcels:1};stops.push(p);addStopMarker(p);renderStops();updateSummary();});
@@ -1072,7 +1073,7 @@ function allocateScenario(n,ppd,seed){
   finally{stops=saved}
 }
 function evalScenario(alloc,opts){
-  const o=Object.assign({roadFactor:1.45,bikeKmh:MOTOR_EBIKE_SPEED_KMH,vanKmh:EVAN_EST_SPEED_KMH,serviceMin:SERVICE_MIN_PER_STOP,reloadMin:RELOAD_MIN},opts||{});
+  const o=Object.assign({roadFactor:ROAD_FACTOR,bikeKmh:MOTOR_EBIKE_SPEED_KMH,vanKmh:EVAN_EST_SPEED_KMH,serviceMin:SERVICE_MIN_PER_STOP,reloadMin:RELOAD_MIN},opts||{});
   const gi=Object.assign({},getGlecInputs(),(opts&&opts.inputs)||{});
   const rk=(a,b)=>havKm(a,b)*o.roadFactor;
   const routeKm=pts=>{let k=0;for(let i=0;i<pts.length-1;i++)k+=rk(pts[i],pts[i+1]);return k};
@@ -1138,7 +1139,7 @@ function runSensitivity(){
     ['E-bike speed',f=>({bikeKmh:MOTOR_EBIKE_SPEED_KMH*f})],
     ['E-van speed',f=>({vanKmh:EVAN_EST_SPEED_KMH*f})],
     ['Service time per stop',f=>({serviceMin:SERVICE_MIN_PER_STOP*f})],
-    ['Road-distance factor',f=>({roadFactor:1.45*f})]
+    ['Road-distance factor',f=>({roadFactor:ROAD_FACTOR*f})]
   ];
   const rows=P.map(([label,fn])=>{
     const lo=evalScenario(alloc,fn(.8)),hi=evalScenario(alloc,fn(1.2));
@@ -1157,7 +1158,7 @@ function renderScenarios(){
   const maxKg=Math.max(...cols.map(c=>Math.max(c.elecKg,c.baseKg)),1);
   box.innerHTML=`
     <div class="glec-card"><b>Same city, three adoption levels</b>
-      <div class="glec-mini" style="margin-top:4px">Synthetic deliveries spread over Stuttgart districts, planned for your fleet with the same optimiser as the map, then compared with a diesel van using your GLEC inputs. Estimator based: distances are straight-line × 1.45, so treat it as a model, not a routed result.</div>
+      <div class="glec-mini" style="margin-top:4px">Synthetic deliveries spread over Stuttgart districts, planned for your fleet with the same optimiser as the map, then compared with a diesel van using your GLEC inputs. Estimator based: distances are straight-line × 2.0, checked against OSRM road routes, so treat it as a model, not a routed result.</div>
       <div style="overflow:auto"><table class="glec-table"><thead><tr><th>Adoption of ${fx(s.universe,0)} SMEs</th>${th}</tr></thead><tbody>
         ${row('SMEs served',c=>fx(c.smes,0))}
         ${row('Deliveries per day',c=>fx(c.deliveries,0))}
@@ -1200,7 +1201,7 @@ function assumptionRows(){
     ['Vehicle range',`${RANGE_KM.bike} km e-bike, ${RANGE_KM.van} km e-van`,'plan','One charge. Exceeding it raises a warning'],
     ['E-bike speed',`${MOTOR_EBIKE_SPEED_KMH} km/h`,'assumption','Modelled average on road geometry'],
     ['E-van speed',`${EVAN_EST_SPEED_KMH} km/h`,'estimator','Used when the routing service gives no duration'],
-    ['Road distance factor','1.45 × straight line','estimator','Used in scenarios and as routing fallback'],
+    ['Road distance factor',`${ROAD_FACTOR} × straight line`,'estimator','Checked against 60 tours routed on real roads with OSRM (ratio 2.04)'],
     ['Load capacity',`${nval('bike-capacity',12)} parcels per e-bike, ${nval('van-capacity',45)} per van`,'input','Planner inputs'],
     ['SME universe and drops',`${nval('scn-universe',213)} SMEs, ${nval('scn-mult',2.5)} drops per SME per day`,'plan','From market screening and the route-density multiplier'],
     ['Parcel mass',`${gi.parcelKg} kg`,'input','GLEC tab'],

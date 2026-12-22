@@ -39,7 +39,7 @@ Small shops in Stuttgart receive many small, irregular deliveries from many supp
 - **Grid scenarios:** the electricity factor defaults to the German grid mix 2025 (UBA Climate Change 16/2026: 406 g CO₂e/kWh incl. upstream, provisional), with 2024, an illustrative future grid, certified green power and custom options. The Results tab shows the reduction under each grid. Future and green values are assumptions, not forecasts.
 - **Export:** GLEC results and the scenario study can be exported as CSV or JSON.
 
-> The Stakeholders and Scenarios results are **modelled**, not measured. Scenario deliveries are synthetic points weighted by district, and distances are straight-line × 1.45. They are meant to show where the system could help each stakeholder, to be tested against interviews, pilot data and municipal data.
+> The Stakeholders and Scenarios results are **modelled**, not measured. Scenario deliveries are synthetic points weighted by district, and distances are straight-line × 2.0 (checked against 60 OSRM-routed tours, ratio 2.04). They are meant to show where the system could help each stakeholder, to be tested against interviews, pilot data and municipal data.
 
 ### Carbon results from the business plan (120 deliveries/day, full scope)
 
